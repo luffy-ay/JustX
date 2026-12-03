@@ -1,0 +1,78 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version
+        required: true
+        default: "1.0.17"
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Resolve version
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $version = "${{ inputs.version }}"
+          } else {
+            $version = "${{ github.ref_name }}".TrimStart("v")
+          }
+          "RELEASE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Package
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass `
+            -File scripts/package-release.ps1 `
+            -Version "$env:RELEASE_VERSION"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JustX-${{ env.RELEASE_VERSION }}-win-x64
+          path: |
+            release/*.zip
+            release/SHA256SUMS.txt
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $files = @(
+            (Resolve-Path "release/*.zip").Path,
+            (Resolve-Path "release/SHA256SUMS.txt").Path
+          )
+          $args = @(
+            "release", "create", "v${{ env.RELEASE_VERSION }}",
+            "--title", "JustX ${{ env.RELEASE_VERSION }}",
+            "--generate-notes"
+          )
+          if ("${{ env.RELEASE_VERSION }}" -match "-") {
+            $args += "--prerelease"
+          }
+          $args += $files
+          & gh release view "v${{ env.RELEASE_VERSION }}" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            & gh release upload "v${{ env.RELEASE_VERSION }}" @files --clobber
+          } else {
+            & gh @args
+          }

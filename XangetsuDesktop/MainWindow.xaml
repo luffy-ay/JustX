@@ -1,0 +1,36 @@
+﻿<Window x:Class="XangetsuDesktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        mc:Ignorable="d"
+        Title="JustX"
+        Height="920" Width="1480"
+        MinHeight="640" MinWidth="1024"
+        Background="#090909"
+        Icon="/Assets/logo.png"
+        WindowStartupLocation="CenterScreen">
+    <Grid Background="#090909">
+        <wv2:WebView2 x:Name="Web" />
+
+        <Grid x:Name="Splash" Background="#090909">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border x:Name="BootMark" Width="108" Height="108" CornerRadius="26" ClipToBounds="True"
+                        HorizontalAlignment="Center">
+                    <Border.RenderTransform>
+                        <ScaleTransform ScaleX="1" ScaleY="1" />
+                    </Border.RenderTransform>
+                    <Border.RenderTransformOrigin>0.5,0.5</Border.RenderTransformOrigin>
+                    <Image Source="/Assets/logo.png" Stretch="UniformToFill" />
+                </Border>
+                <TextBlock x:Name="BootWord" Text="JUSTX" Foreground="#FFFFFF" FontSize="26" FontWeight="Bold"
+                           HorizontalAlignment="Center" Margin="0,22,0,4" />
+                <TextBlock x:Name="BootSub" Text="ANIME  /  MANGA" Foreground="#929292" FontSize="11"
+                           HorizontalAlignment="Center" Margin="0,0,0,26" />
+                <ProgressBar IsIndeterminate="True" Width="180" Height="3"
+                             Foreground="#FFFFFF" Background="#222222" BorderThickness="0" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

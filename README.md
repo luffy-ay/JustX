@@ -31,6 +31,11 @@ The build is self-contained (bundles .NET 8), so no SDK is required. It does
 need the **Microsoft Edge WebView2 Runtime**, which ships with Windows 10/11
 and is present on almost every current machine.
 
+For a normal Windows installation, run `JustX-1.0.18-Setup.exe` from the
+[latest release](https://github.com/Noneknows0098/JustX/releases/latest).
+The installer adds JustX to Start, optionally creates a desktop shortcut, and
+registers it in Windows Apps & Features.
+
 ## Features
 
 - **Home** — trending hero carousel, continue-watching rail, genre browser,
@@ -81,12 +86,13 @@ XangetsuDesktop\
 Run the release packaging script from PowerShell:
 
 ```
-powershell -ExecutionPolicy Bypass -File scripts\package-release.ps1 -Version 1.0.17
+powershell -ExecutionPolicy Bypass -File scripts\package-release.ps1 -Version 1.0.18
 ```
 
-This produces `release\JustX-1.0.17-win-x64.zip` and
-`release\SHA256SUMS.txt`. A release tagged `v1.0.17` can also be packaged and
-published automatically through `.github\workflows\release.yml`.
+This produces `release\JustX-1.0.18-win-x64.zip` and a SHA256 checksum.
+Install Inno Setup 6 to also generate `release\JustX-1.0.18-Setup.exe`.
+A release tagged `v1.0.18` can be packaged and published automatically
+through `.github\workflows\release.yml`.
 
 Requires the .NET 8 SDK. The WebView2 NuGet package is restored automatically.
 

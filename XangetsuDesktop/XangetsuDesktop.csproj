@@ -7,10 +7,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <AssemblyName>JustX</AssemblyName>
+    <ApplicationIcon>Assets\justx.ico</ApplicationIcon>
     <RootNamespace>XangetsuDesktop</RootNamespace>
     <Product>JustX</Product>
     <Company>ProjectJust (unofficial desktop client)</Company>
-    <Version>1.0.17</Version>
+    <Version>1.0.18</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
@@ -19,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="Assets\justx.ico" />
     <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\xangetsu-mark.svg" />
   </ItemGroup>

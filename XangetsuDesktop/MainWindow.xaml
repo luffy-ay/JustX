@@ -8,8 +8,11 @@
         Title="JustX"
         Height="920" Width="1480"
         MinHeight="640" MinWidth="1024"
+        WindowStyle="SingleBorderWindow"
+        ResizeMode="CanResize"
+        ShowInTaskbar="True"
         Background="#090909"
-        Icon="/Assets/logo.png"
+        Icon="/Assets/justx.ico"
         WindowStartupLocation="CenterScreen">
     <Grid Background="#090909">
         <wv2:WebView2 x:Name="Web" />

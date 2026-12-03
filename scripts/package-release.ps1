@@ -1,6 +1,7 @@
 param(
-    [string] $Version = "1.0.17",
-    [string] $Configuration = "Release"
+    [string] $Version = "1.0.18",
+    [string] $Configuration = "Release",
+    [switch] $RequireInstaller
 )
 
 $ErrorActionPreference = "Stop"
@@ -9,6 +10,7 @@ $project = Join-Path $root "XangetsuDesktop\XangetsuDesktop.csproj"
 $packageRoot = Join-Path $root "release"
 $staging = Join-Path $packageRoot "JustX-$Version"
 $zipPath = Join-Path $packageRoot "JustX-$Version-win-x64.zip"
+$installerPath = Join-Path $packageRoot "JustX-$Version-Setup.exe"
 $checksumPath = Join-Path $packageRoot "SHA256SUMS.txt"
 
 if (Test-Path $packageRoot) {
@@ -23,7 +25,7 @@ if (-not (Test-Path $dotnet)) {
 
 $assemblyVersionMatch = [regex]::Match($Version, "^(\d+)\.(\d+)\.(\d+)")
 if (-not $assemblyVersionMatch.Success) {
-    throw "Version must start with a numeric semantic version such as 1.0.17"
+    throw "Version must start with a numeric semantic version such as 1.0.18"
 }
 $assemblyVersion = "{0}.{1}.{2}.0" -f
     $assemblyVersionMatch.Groups[1].Value,
@@ -53,13 +55,41 @@ if (Test-Path $zipPath) {
 }
 Compress-Archive -Path (Join-Path $staging "*") -DestinationPath $zipPath
 
-$zipHash = (Get-FileHash -Algorithm SHA256 $zipPath).Hash.ToLowerInvariant()
-$zipName = [System.IO.Path]::GetFileName($zipPath)
+$iscc = (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue).Source
+if (-not $iscc) {
+    $candidates = @(
+        "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
+        "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+        "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+    )
+    $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+}
+
+if ($iscc) {
+    & $iscc "/DAppVersion=$Version" (Join-Path $root "installer\JustX.iss")
+    if ($LASTEXITCODE -ne 0) {
+        throw "Inno Setup compilation failed with exit code $LASTEXITCODE"
+    }
+} elseif ($RequireInstaller) {
+    throw "Inno Setup 6 is required. Install it from https://jrsoftware.org/isinfo.php"
+}
+
+$artifacts = @($zipPath)
+if (Test-Path $installerPath) {
+    $artifacts += $installerPath
+}
+$checksums = foreach ($artifact in $artifacts) {
+    $hash = (Get-FileHash -Algorithm SHA256 $artifact).Hash.ToLowerInvariant()
+    "$hash  $([System.IO.Path]::GetFileName($artifact))"
+}
 [System.IO.File]::WriteAllText(
     $checksumPath,
-    "$zipHash  $zipName`r`n",
+    (($checksums -join "`r`n") + "`r`n"),
     [System.Text.Encoding]::ASCII
 )
 
 Write-Output "Package: $zipPath"
-Write-Output "SHA256:  $zipHash"
+if (Test-Path $installerPath) {
+    Write-Output "Installer: $installerPath"
+}
+Get-Content $checksumPath

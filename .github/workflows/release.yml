@@ -27,6 +27,10 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
       - name: Resolve version
         shell: pwsh
         run: |
@@ -42,7 +46,8 @@ jobs:
         run: |
           pwsh -NoProfile -ExecutionPolicy Bypass `
             -File scripts/package-release.ps1 `
-            -Version "$env:RELEASE_VERSION"
+            -Version "$env:RELEASE_VERSION" `
+            -RequireInstaller
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
@@ -50,6 +55,7 @@ jobs:
           name: JustX-${{ env.RELEASE_VERSION }}-win-x64
           path: |
             release/*.zip
+            release/*-Setup.exe
             release/SHA256SUMS.txt
 
       - name: Create GitHub release
@@ -59,6 +65,7 @@ jobs:
         run: |
           $files = @(
             (Resolve-Path "release/*.zip").Path,
+            (Resolve-Path "release/*-Setup.exe").Path,
             (Resolve-Path "release/SHA256SUMS.txt").Path
           )
           $args = @(

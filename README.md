@@ -1,104 +1,71 @@
-# JustX Desktop
+# JustX
 
-A native Windows desktop client for the JustAnime catalogue, forked from the
-Xangetsu experience and rebuilt with custom JustX branding. Built with
-WPF + WebView2 on .NET 8, with a local C# server that proxies the upstream API
-and media so the HTML/CSS/JS UI can run without CORS or hotlink restrictions.
+<img align="right" width="104" src="XangetsuDesktop/Assets/logo.png" alt="JustX app icon">
 
-## Credits and attribution
+An unofficial Windows desktop adaptation of [Xangetsu](https://projectjust.xyz), with a native WPF shell and a locally served HTML/CSS/JavaScript interface. Browse anime and manga, manage a personal library, and watch or read through services provided by [JustAnime](https://justanime.to).
 
-**JustX is an unofficial, forked PC adaptation of [Xangetsu](https://projectjust.xyz).**
-It builds upon the original Xangetsu application experience and uses the
-[JustAnime](https://justanime.to) catalogue and streaming infrastructure.
+**[Download the Windows x64 installer - v1.0.18](https://github.com/luffy-ay/JustX/releases/download/v1.0.18/JustX-1.0.18-Setup.exe)**<br>
+[ZIP build](https://github.com/luffy-ay/JustX/releases/download/v1.0.18/JustX-1.0.18-win-x64.zip) · [All releases and checksums](https://github.com/luffy-ay/JustX/releases)
 
-- Original app: [Xangetsu](https://projectjust.xyz)
-- Original project/website: [ProjectJust](https://projectjust.xyz)
-- Catalogue and API provider: [JustAnime](https://justanime.to)
+## Install
 
-Xangetsu, ProjectJust, JustAnime, and all associated names and media belong to
-their respective owners. JustX is not an official Xangetsu, ProjectJust, or
-JustAnime release.
+- **Windows x64:** Run the installer above. It adds JustX to the Start menu; a desktop shortcut is optional.
+- **Requirements:** The packaged app includes .NET 8 and does not require the .NET SDK. It needs the **Microsoft Edge WebView2 Runtime**; if it is missing, install it from [Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
+- **ZIP build:** Extract the ZIP and run `JustX.exe`.
 
-## Run the app
+## What you can do
 
-A ready-to-run build is in `dist\`:
+- Find anime and manga with filters for genre, format, status, and year.
+- Browse seasonal schedules, title details, episode lists, and chapters.
+- Watch with playback controls, subtitle options, resume progress, and skip-intro/autoplay settings.
+- Read manga with adjustable page width, spacing, and background.
+- Keep a local library and watch/reading history without creating an account.
 
-```
-dist\JustX.exe
-```
+## How it works
 
-The build is self-contained (bundles .NET 8), so no SDK is required. It does
-need the **Microsoft Edge WebView2 Runtime**, which ships with Windows 10/11
-and is present on almost every current machine.
+JustX runs as a standalone Windows app; no separate browser app is needed (the WebView2 Runtime is required). Its WPF window hosts the bundled interface in WebView2. A small C# server on loopback serves that interface and proxies the catalogue, image, subtitle, and stream requests. Settings, library entries, and reading/watch progress are stored in the local WebView2 profile.
 
-For a normal Windows installation, run `JustX-1.0.18-Setup.exe` from the
-[latest release](https://github.com/Noneknows0098/JustX/releases/latest).
-The installer adds JustX to Start, optionally creates a desktop shortcut, and
-registers it in Windows Apps & Features.
-
-## Features
-
-- **Home** — trending hero carousel, continue-watching rail, genre browser,
-  and popular/airing/upcoming anime + manga rails.
-- **Explore** — anime and manga search with genre/format/status/year filters,
-  result counts, and load-more.
-- **Schedule** — seven-day airing schedule with day tabs.
-- **Anime detail** — metadata, synopsis, genres, gallery, characters, related
-  titles, episode list with pagination and jump-to-episode.
-- **Player** — HLS playback via bundled hls.js, quality/audio/server switching,
-  subtitles with adjustable size, resume position, autoplay, skip-intro, and a
-  fullscreen mode driven by the native window.
-- **Manga detail** — source and language switching, chapter sort, jump-to-
-  chapter, and related titles.
-- **Manga reader** — continuous reader with adjustable width/gap/background,
-  saved progress, chapter navigation, and keyboard shortcuts.
-- **Library** — planned/watching/completed/on-hold/dropped lists plus watch and
-  reading history.
-- **Settings** — title language, subtitle size, preferred audio/server,
-  autoplay, skip-intro, reader defaults, and clear-data.
-
-Data is stored locally in `localStorage` inside the WebView2 profile. There are
-no accounts or downloads in this build.
-
-## Project layout
-
-```
-XangetsuDesktop\
-  LocalServer.cs        Local HttpListener: API/media/HLS/subtitle proxy + static files
-  MainWindow.xaml(.cs)  WPF window, WebView2 host, fullscreen + external links
-  wwwroot\              HTML/CSS/JS UI served by the local server
-    index.html
-    css\app.css
-    js\core.js home.js explore.js anime.js manga.js library.js
-    js\hls.min.js       Bundled HLS player library
-    assets\             Logo, fonts, brand images
+```mermaid
+flowchart LR
+    WPF["WPF desktop window"] -->|"hosts"| UI["WebView2<br/>bundled HTML, CSS, and JavaScript"]
+    UI <-->|"localhost HTTP"| Server["C# loopback server<br/>UI files and request proxy"]
+    Server -->|"catalogue and media requests"| JA["JustAnime services"]
+    UI -->|"localStorage"| Profile["WebView2 profile<br/>settings, library, history"]
 ```
 
 ## Build from source
 
-```
-.dotnet\dotnet.exe publish XangetsuDesktop\XangetsuDesktop.csproj ^
-  -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o dist
+Requires the **.NET 8 SDK**. The WebView2 package is restored automatically.
+
+```powershell
+dotnet publish XangetsuDesktop\XangetsuDesktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o dist
 ```
 
-## Create a release package
+To package a release locally, install Inno Setup 6 and run:
 
-Run the release packaging script from PowerShell:
-
-```
+```powershell
 powershell -ExecutionPolicy Bypass -File scripts\package-release.ps1 -Version 1.0.18
 ```
 
-This produces `release\JustX-1.0.18-win-x64.zip` and a SHA256 checksum.
-Install Inno Setup 6 to also generate `release\JustX-1.0.18-Setup.exe`.
-A release tagged `v1.0.18` can be packaged and published automatically
-through `.github\workflows\release.yml`.
+The script creates a ZIP and SHA256 checksum; with Inno Setup 6 installed, it also creates the Windows installer. Tagged releases are packaged by the [release workflow](.github/workflows/release.yml).
 
-Requires the .NET 8 SDK. The WebView2 NuGet package is restored automatically.
+## Project layout
 
-## Notes
+```text
+XangetsuDesktop\
+  LocalServer.cs        Loopback HTTP server and API/media proxy
+  MainWindow.xaml(.cs)  WPF window and WebView2 host
+  wwwroot\              Bundled HTML, CSS, JavaScript, and assets
+installer\
+  JustX.iss             Windows installer definition
+scripts\
+  package-release.ps1   Build and package release artifacts
+```
 
-- Upstream requests identify as `Xangetsu/1.0.17`.
-- Manga page images are loaded through the signed `page.proxy` URL; direct
-  page URLs return 403.
-- This is an unofficial client and is not affiliated with JustAnime or AniList.
+## Credits and attribution
+
+JustX is an unofficial forked PC adaptation of **Xangetsu**, the original application experience from **ProjectJust**, and uses the **JustAnime** catalogue and streaming services. It is not an official Xangetsu, ProjectJust, or JustAnime release. All names, services, and media belong to their respective owners.
+
+- Original app: [Xangetsu](https://projectjust.xyz)
+- Original project: [ProjectJust](https://projectjust.xyz)
+- Catalogue and media services: [JustAnime](https://justanime.to)

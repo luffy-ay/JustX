@@ -4,8 +4,10 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace XangetsuDesktop;
@@ -26,6 +28,7 @@ public sealed class LocalServer : IDisposable
     private readonly HttpListener _listener = new();
     private readonly HttpClient _http;
     private readonly string _root;
+    private readonly string _rootWithSep;
     private readonly string _cacheDir;
     private readonly CancellationTokenSource _cts = new();
     private readonly ConcurrentDictionary<string, CacheEntry> _cache = new();
@@ -38,7 +41,10 @@ public sealed class LocalServer : IDisposable
 
     public LocalServer(string root)
     {
-        _root = Path.GetFullPath(root);
+        _root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        _rootWithSep = Path.EndsInDirectorySeparator(_root)
+            ? _root
+            : _root + Path.DirectorySeparatorChar;
         _cacheDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "JustX", "cache");
@@ -98,6 +104,12 @@ public sealed class LocalServer : IDisposable
                 await SendTextAsync(ctx, "ok", "text/plain").ConfigureAwait(false);
                 return;
             }
+            if (path.Equals("/app-info", StringComparison.OrdinalIgnoreCase))
+            {
+                var infoJson = JsonSerializer.Serialize(new { name = "JustX", version = GetAppVersion() });
+                await SendTextAsync(ctx, infoJson, "application/json; charset=utf-8").ConfigureAwait(false);
+                return;
+            }
             if (path.StartsWith("/api/", StringComparison.OrdinalIgnoreCase))
             {
                 await ProxyApiAsync(ctx).ConfigureAwait(false);
@@ -140,12 +152,21 @@ public sealed class LocalServer : IDisposable
 
     // ---------- static files ----------
 
-    private async Task ServeStaticAsync(HttpListenerContext ctx, string path)
+    internal string? ResolveStaticPath(string path)
     {
-        var rel = Uri.UnescapeDataString(path.TrimStart('/'));
+        var rel = Uri.UnescapeDataString(path.TrimStart('/'))
+            .Replace('/', Path.DirectorySeparatorChar);
         if (string.IsNullOrWhiteSpace(rel)) rel = "index.html";
         var full = Path.GetFullPath(Path.Combine(_root, rel));
-        if (!full.StartsWith(_root, StringComparison.OrdinalIgnoreCase) || !File.Exists(full))
+        if (!full.StartsWith(_rootWithSep, StringComparison.OrdinalIgnoreCase) || !File.Exists(full))
+            return null;
+        return full;
+    }
+
+    private async Task ServeStaticAsync(HttpListenerContext ctx, string path)
+    {
+        var full = ResolveStaticPath(path);
+        if (full is null)
         {
             await SendTextAsync(ctx, "not found", "text/plain", 404).ConfigureAwait(false);
             return;
@@ -225,7 +246,7 @@ public sealed class LocalServer : IDisposable
         {
             var bytes = await File.ReadAllBytesAsync(cacheFile).ConfigureAwait(false);
             ctx.Response.StatusCode = 200;
-            ctx.Response.ContentType = MimeFor(Path.GetExtension(url ?? string.Empty));
+            ctx.Response.ContentType = MimeFor(ExtensionFromUrl(url));
             ctx.Response.Headers["Cache-Control"] = "public, max-age=604800";
             ctx.Response.ContentLength64 = bytes.Length;
             await ctx.Response.OutputStream.WriteAsync(bytes).ConfigureAwait(false);
@@ -251,7 +272,7 @@ public sealed class LocalServer : IDisposable
 
         ctx.Response.StatusCode = 200;
         ctx.Response.ContentType = resp.Content.Headers.ContentType?.ToString()
-            ?? MimeFor(Path.GetExtension(url ?? string.Empty));
+            ?? MimeFor(ExtensionFromUrl(url));
         ctx.Response.Headers["Cache-Control"] = "public, max-age=604800";
         ctx.Response.ContentLength64 = data.Length;
         await ctx.Response.OutputStream.WriteAsync(data, _cts.Token).ConfigureAwait(false);
@@ -336,6 +357,7 @@ public sealed class LocalServer : IDisposable
             var baseUri = new Uri(url);
             var rewritten = RewritePlaylist(text, baseUri, referer, origin);
             var bytes = Encoding.UTF8.GetBytes(rewritten);
+            PrunePlaylistCache();
             _cache[cacheKey] = new CacheEntry(DateTime.UtcNow, bytes, "application/vnd.apple.mpegurl");
             await SendBytesAsync(ctx, bytes, "application/vnd.apple.mpegurl").ConfigureAwait(false);
             return;
@@ -344,7 +366,7 @@ public sealed class LocalServer : IDisposable
         await CopyBinaryResponseAsync(ctx, resp).ConfigureAwait(false);
     }
 
-    private string RewritePlaylist(string text, Uri baseUri, string referer, string origin)
+    internal string RewritePlaylist(string text, Uri baseUri, string referer, string origin)
     {
         var sb = new StringBuilder(text.Length + 256);
         using var reader = new StringReader(text);
@@ -440,6 +462,37 @@ public sealed class LocalServer : IDisposable
         return req;
     }
 
+    internal static string GetAppVersion()
+    {
+        var info = typeof(LocalServer).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+            ?.InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(info))
+        {
+            var plus = info.IndexOf('+');
+            return plus > 0 ? info[..plus] : info;
+        }
+        var ver = typeof(LocalServer).Assembly.GetName().Version;
+        return ver is not null ? $"{ver.Major}.{ver.Minor}.{ver.Build}" : "1.0.18";
+    }
+
+    internal static string ExtensionFromUrl(string? url)
+    {
+        if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            return Path.GetExtension(uri.AbsolutePath);
+        return Path.GetExtension(url ?? string.Empty);
+    }
+
+    private void PrunePlaylistCache()
+    {
+        if (_cache.Count <= 64) return;
+        var cutoff = DateTime.UtcNow - TimeSpan.FromSeconds(10);
+        foreach (var kv in _cache)
+        {
+            if (kv.Value.At < cutoff) _cache.TryRemove(kv.Key, out _);
+        }
+    }
+
     private static bool IsHttpUrl(string? url)
         => Uri.TryCreate(url, UriKind.Absolute, out var u)
            && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps);
@@ -447,12 +500,19 @@ public sealed class LocalServer : IDisposable
     private static string Hash(string value)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant()[..32];
 
-    private static void AddCors(HttpListenerContext ctx)
+    private void AddCors(HttpListenerContext ctx)
     {
-        ctx.Response.Headers["Access-Control-Allow-Origin"] = "*";
+        var reqOrigin = ctx.Request.Headers["Origin"];
+        var allowedOrigin = $"http://127.0.0.1:{Port}";
+        var allowedLocalhost = $"http://localhost:{Port}";
+        ctx.Response.Headers["Access-Control-Allow-Origin"] =
+            string.Equals(reqOrigin, allowedLocalhost, StringComparison.OrdinalIgnoreCase)
+                ? allowedLocalhost
+                : allowedOrigin;
+        ctx.Response.Headers["Vary"] = "Origin";
         ctx.Response.Headers["Access-Control-Allow-Headers"] = "*";
         ctx.Response.Headers["Access-Control-Allow-Methods"] = "GET, HEAD, OPTIONS";
-        ctx.Response.Headers["Cross-Origin-Resource-Policy"] = "cross-origin";
+        ctx.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
     }
 
     private static async Task SendBytesAsync(HttpListenerContext ctx, byte[] data, string contentType, int status = 200)

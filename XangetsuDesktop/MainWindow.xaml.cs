@@ -30,6 +30,8 @@ public partial class MainWindow : Window
             _server = new LocalServer(webRoot);
             _server.Start();
 
+            CoreWebView2Environment.GetAvailableBrowserVersionString();
+
             var userData = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "JustX", "WebView2");
@@ -54,6 +56,18 @@ public partial class MainWindow : Window
 
             Web.Source = new Uri(_server.BaseUrl);
             await HideSplashAsync();
+        }
+        catch (WebView2RuntimeNotFoundException)
+        {
+            var res = MessageBox.Show(
+                this,
+                "JustX requires the Microsoft Edge WebView2 Runtime to display its interface.\n\nWould you like to open the Microsoft WebView2 download page?",
+                "JustX — WebView2 Runtime Missing",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (res == MessageBoxResult.Yes)
+                OpenExternal("https://developer.microsoft.com/microsoft-edge/webview2/");
+            Close();
         }
         catch (Exception ex)
         {
@@ -145,12 +159,6 @@ public partial class MainWindow : Window
                     break;
                 case "exitFullscreen":
                     if (_isFullscreen) ToggleFullscreen();
-                    break;
-                case "minimize":
-                    WindowState = WindowState.Minimized;
-                    break;
-                case "close":
-                    Close();
                     break;
                 case "openExternal":
                     if (root.TryGetProperty("url", out var url)) OpenExternal(url.GetString());

@@ -1,11 +1,24 @@
 param(
-    [string] $Version = "1.0.18",
+    [string] $Version = "",
     [string] $Configuration = "Release",
     [switch] $RequireInstaller
 )
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
+$propsPath = Join-Path $root "Directory.Build.props"
+if ([string]::IsNullOrWhiteSpace($Version)) {
+    if (-not (Test-Path $propsPath)) {
+        throw "Directory.Build.props was not found and no -Version was supplied."
+    }
+    [xml] $propsXml = Get-Content $propsPath
+    $versionNode = $propsXml.SelectSingleNode("/Project/PropertyGroup/Version")
+    $Version = if ($null -ne $versionNode) { $versionNode.InnerText.Trim() } else { "" }
+    if ([string]::IsNullOrWhiteSpace($Version)) {
+        throw "Could not determine default Version from Directory.Build.props."
+    }
+}
+
 $project = Join-Path $root "XangetsuDesktop\XangetsuDesktop.csproj"
 $packageRoot = Join-Path $root "release"
 $staging = Join-Path $packageRoot "JustX-$Version"

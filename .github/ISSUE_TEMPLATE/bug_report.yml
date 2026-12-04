@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a crash, playback/reader error, or UI issue in JustX
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue in JustX. Please fill out the details below so it can be reproduced reliably.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: JustX version
+      placeholder: "e.g. 1.0.18 (Installer or ZIP)"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows & WebView2 version
+      placeholder: "e.g. Windows 11 24H2, WebView2 Evergreen Runtime"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps to trigger the issue.
+      placeholder: |
+        1. Open JustX
+        2. Navigate to ...
+        3. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error text or screenshots
+      description: Any error message shown in the window or DevTools console (optional).

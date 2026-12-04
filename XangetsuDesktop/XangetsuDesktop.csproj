@@ -10,10 +10,17 @@
     <ApplicationIcon>Assets\justx.ico</ApplicationIcon>
     <RootNamespace>XangetsuDesktop</RootNamespace>
     <Product>JustX</Product>
-    <Company>ProjectJust (unofficial desktop client)</Company>
-    <Version>1.0.18</Version>
+    <Company>JustX contributors</Company>
+    <Description>Unofficial Windows desktop adaptation of Xangetsu using the JustAnime catalogue and streaming services.</Description>
+    <RepositoryUrl>https://github.com/luffy-ay/JustX</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/luffy-ay/JustX</PackageProjectUrl>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="XangetsuDesktop.Tests" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />

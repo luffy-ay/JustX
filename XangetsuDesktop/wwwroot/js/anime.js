@@ -528,6 +528,7 @@
         if (inIntro) {
           skipIntroBtn.classList.remove('hidden');
           skipIntroBtn.textContent = 'Skip intro';
+          skipIntroBtn.dataset.mode = '';
         } else if (outro && hasNext && cur >= outro.start && cur < (video.duration || outro.end)) {
           skipIntroBtn.classList.remove('hidden');
           skipIntroBtn.textContent = 'Next episode';
@@ -1034,17 +1035,16 @@
       } else if (e.key === 'ArrowRight') {
         e.preventDefault(); video.currentTime = Math.min(video.duration || 0, video.currentTime + (e.shiftKey ? 30 : 10));
       } else if (e.key === 'ArrowUp') {
-        e.preventDefault(); video.volume = clamp01(video.volume + 0.05);
-        volume.value = String(Math.round(video.volume * 100));
-        volume.style.setProperty('--vol', volume.value + '%');
-        updateMuteIcon();
+        e.preventDefault();
+        adjustVolume(0.05);
       } else if (e.key === 'ArrowDown') {
-        e.preventDefault(); video.volume = clamp01(video.volume - 0.05);
-        volume.value = String(Math.round(video.volume * 100));
-        volume.style.setProperty('--vol', volume.value + '%');
-        updateMuteIcon();
+        e.preventDefault();
+        adjustVolume(-0.05);
       } else if (e.key === 'm') {
-        video.muted = !video.muted; updateMuteIcon();
+        video.muted = !video.muted;
+        XG.settings.muted = video.muted;
+        XG.saveSettings();
+        updateMuteIcon();
       } else if (e.key === 'f') {
         toggleFullscreen();
       } else if (e.key === 'n' && hasNext) {
@@ -1059,6 +1059,17 @@
           closeMenu();
         }
       }
+    }
+    function adjustVolume(delta) {
+      const next = clamp01(video.volume + delta);
+      video.volume = next;
+      video.muted = next === 0;
+      volume.value = String(Math.round(next * 100));
+      volume.style.setProperty('--vol', volume.value + '%');
+      XG.settings.volume = next;
+      XG.settings.muted = video.muted;
+      XG.saveSettings();
+      updateMuteIcon();
     }
     function clamp01(v) { return Math.min(1, Math.max(0, v)); }
     document.addEventListener('keydown', onKey);

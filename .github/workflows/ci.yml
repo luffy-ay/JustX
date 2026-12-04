@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore JustX.sln
+
+      - name: Build
+        run: dotnet build JustX.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test JustX.sln -c Release --no-build --verbosity normal
+
+      - name: Publish dry-run
+        run: >
+          dotnet publish XangetsuDesktop/XangetsuDesktop.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=false
+          -o _ci_publish

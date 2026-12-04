@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "1.0.18"
+  #define AppVersion "1.0.19"
 #endif
 
 #define AppName "JustX"
@@ -11,8 +11,9 @@ AppId={{B9757B4B-3863-4E2E-BB19-6AC521F1A61A}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
-AppPublisherURL=https://github.com/Noneknows0098/JustX
-AppSupportURL=https://github.com/Noneknows0098/JustX/issues
+AppPublisherURL=https://github.com/luffy-ay/JustX
+AppSupportURL=https://github.com/luffy-ay/JustX/issues
+AppUpdatesURL=https://github.com/luffy-ay/JustX/releases
 DefaultDirName={autopf}\JustX
 DefaultGroupName=JustX
 DisableProgramGroupPage=yes

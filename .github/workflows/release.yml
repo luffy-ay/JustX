@@ -7,12 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version
-        required: true
-        default: "1.0.17"
+        description: Release version (defaults to Directory.Build.props)
+        required: false
+        default: ""
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   package:
@@ -35,11 +39,21 @@ jobs:
         shell: pwsh
         run: |
           if ("${{ github.event_name }}" -eq "workflow_dispatch") {
-            $version = "${{ inputs.version }}"
+            $version = "${{ inputs.version }}".Trim()
+            if ([string]::IsNullOrWhiteSpace($version)) {
+              [xml] $props = Get-Content "Directory.Build.props"
+              $version = $props.SelectSingleNode("/Project/PropertyGroup/Version").InnerText.Trim()
+            }
           } else {
             $version = "${{ github.ref_name }}".TrimStart("v")
           }
           "RELEASE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Run tests
+        shell: pwsh
+        run: |
+          dotnet restore JustX.sln
+          dotnet test JustX.sln -c Release --no-restore
 
       - name: Package
         shell: pwsh

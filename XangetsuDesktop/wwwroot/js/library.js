@@ -147,7 +147,7 @@
 
         '<div class="about-card">' +
           '<img src="/assets/images/xangetsu-mark.svg" alt="">' +
-          '<div><h3>JustX <span class="badge">PC 1.0.18</span></h3>' +
+          '<div><h3>JustX <span class="badge" data-app-version="badge">' + (XG.appVersion ? 'PC ' + XG.esc(XG.appVersion) : 'PC') + '</span></h3>' +
           '<p>A forked PC adaptation of Xangetsu, rebuilt with a native Windows shell and custom JustX branding.</p></div>' +
         '</div>' +
 

@@ -817,8 +817,26 @@
     });
   }
 
+  XG.appVersion = '';
+
+  function syncVersionBadges() {
+    if (!XG.appVersion) return;
+    $$('[data-app-version]').forEach((el) => {
+      el.textContent = el.dataset.appVersion === 'badge' ? 'PC ' + XG.appVersion : 'PC v' + XG.appVersion;
+    });
+  }
+
   XG.start = function () {
     bindGlobal();
+    fetch('/app-info', { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info) => {
+        if (info && info.version) {
+          XG.appVersion = String(info.version);
+          syncVersionBadges();
+        }
+      })
+      .catch(() => {});
     XG.route();
   };
 

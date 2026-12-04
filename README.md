@@ -39,6 +39,14 @@ flowchart LR
     UI -->|"localStorage"| Profile["WebView2 profile<br/>settings, library, history"]
 ```
 
+## Screenshots
+
+| Home | Anime | Manga |
+| --- | --- | --- |
+| <img src="docs/screenshots/home.png" alt="JustX Home" width="100%"> | <img src="docs/screenshots/anime.png" alt="JustX Anime" width="100%"> | <img src="docs/screenshots/manga.png" alt="JustX Manga" width="100%"> |
+| Schedule | Library | Settings |
+| <img src="docs/screenshots/schedule.png" alt="JustX Schedule" width="100%"> | <img src="docs/screenshots/library.png" alt="JustX Library" width="100%"> | <img src="docs/screenshots/settings.png" alt="JustX Settings" width="100%"> |
+
 ## Build & test from source
 
 Requires the **[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)**. The WebView2 and test packages are restored automatically.
